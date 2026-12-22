@@ -16,7 +16,9 @@ import verify
 ROOT = Path(__file__).resolve().parent
 MODEL = "claude-sonnet-5-6"
 REAL_CMD = ["claude", "-p", "--model", MODEL, "--output-format", "json",
-            "--tools", "", "--no-session-persistence"]
+            "--tools", "", "--no-session-persistence", "--safe-mode",
+            "--setting-sources", "",
+            "--system-prompt", "Reply with one JSON object only."]
 GROK_MODEL = "cursor/grok-4.7-500k"
 GROK_CMD = [
     "omp", "-p",
@@ -24,6 +26,9 @@ GROK_CMD = [
     "--thinking", "high",
     "--no-tools",
     "--no-session",
+    "--no-context-files",
+    "--no-rules",
+    "--no-skills",
     "--system-prompt", "Reply with one JSON object only.",
 ]
 DEFAULT_ORDER = ("motivation", "cv", "publications")
@@ -157,6 +162,10 @@ def parse_grade(stdout):
         data = json.loads(stdout)
     except json.JSONDecodeError:
         data = _json_object(stdout)
+    return _parse_grade(data)
+
+
+def _parse_grade(data):
     if isinstance(data, dict) and "overall" not in data:
         if data.get("is_error"):
             raise ValueError("model returned an error")
@@ -173,6 +182,17 @@ def parse_grade(stdout):
     return {"reasoning": data["reasoning"], **scores, "confidence": confidence}
 
 
+def _parse_reply(stdout, model):
+    if model != MODEL:
+        return parse_grade(stdout)
+    data = json.loads(stdout)
+    usage = data.get("modelUsage") if isinstance(data, dict) else None
+    if not isinstance(usage, dict) or usage.keys() != {model}:
+        models = list(usage) if isinstance(usage, dict) else None
+        raise RuntimeError(f"Expected modelUsage keys [{model!r}], got {models!r}")
+    return _parse_grade(data)
+
+
 def cache_key(model, cmd, prompt, repeat):
     return hashlib.sha256(json.dumps([model, cmd, prompt, repeat]).encode()).hexdigest()
 
@@ -182,7 +202,7 @@ def _cached_call(applicant, model, cmd, *, argv_prompt, repeat, **opts):
     key = cache_key(model, cmd, prompt, repeat)
     path = ROOT / "cache" / "grades" / f"{key}.json"
     if path.exists():
-        return parse_grade(path.read_text(encoding="utf-8"))
+        return _parse_reply(path.read_text(encoding="utf-8"), model)
     if argv_prompt:
         proc = subprocess.run(
             [*cmd, prompt],
@@ -196,7 +216,7 @@ def _cached_call(applicant, model, cmd, *, argv_prompt, repeat, **opts):
     if proc.returncode != 0:
         detail = (proc.stderr.strip() or proc.stdout.strip())[:500]
         raise RuntimeError(f"{model} failed ({proc.returncode}): {detail}")
-    scored = parse_grade(proc.stdout)  # parse before caching, so a bad reply is never stored
+    scored = _parse_reply(proc.stdout, model)  # validate before caching
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8") as tmp:
         tmp.write(proc.stdout)
@@ -205,7 +225,7 @@ def _cached_call(applicant, model, cmd, *, argv_prompt, repeat, **opts):
         try:
             path.hardlink_to(tmp.name)
         except FileExistsError:
-            return parse_grade(path.read_text(encoding="utf-8"))
+            return _parse_reply(path.read_text(encoding="utf-8"), model)
     return scored
 
 

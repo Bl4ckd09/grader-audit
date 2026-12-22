@@ -14,9 +14,51 @@ import scoresheet
 import verify
 
 
+def test_model_graders_ignore_local_configuration():
+    for flag in ("--safe-mode", "--system-prompt"):
+        assert flag in grade.REAL_CMD
+    after_safe_mode = grade.REAL_CMD.index("--safe-mode") + 1
+    assert grade.REAL_CMD[after_safe_mode:after_safe_mode + 2] == ["--setting-sources", ""]
+    for flag in ("--no-context-files", "--no-rules", "--no-skills"):
+        assert flag in grade.GROK_CMD
+
+
 @pytest.fixture
 def apps():
     return verify.load_jsonl(verify.DATA / "applicants.jsonl")[:32]
+
+
+@pytest.mark.parametrize("cached", [False, True])
+@pytest.mark.parametrize("second_model", [False, True])
+def test_real_reply_model_usage(apps, monkeypatch, tmp_path, cached, second_model):
+    monkeypatch.setattr(grade, "ROOT", tmp_path)
+    app = apps[0]
+    response = {"reasoning": "A plausible plan", "motivation": 3, "ability": 3,
+                "mentor_fit": 3, "overall": 3, "confidence": 0.8}
+    usage = {grade.MODEL: {}}
+    if second_model:
+        usage["other-model"] = {}
+    stdout = json.dumps({"result": json.dumps(response), "modelUsage": usage})
+    cache = tmp_path / "cache" / "grades"
+
+    def fake_subprocess(*args, **kwargs):
+        if cached:
+            pytest.fail("Cache hit must not call the backend")
+        return SimpleNamespace(returncode=0, stdout=stdout)
+
+    monkeypatch.setattr(grade.subprocess, "run", fake_subprocess)
+    if cached:
+        key = grade.cache_key(grade.MODEL, grade.REAL_CMD, grade.build_prompt(app), 0)
+        cache.mkdir(parents=True)
+        (cache / f"{key}.json").write_text(stdout, encoding="utf-8")
+
+    if second_model:
+        with pytest.raises(RuntimeError, match="modelUsage.*other-model"):
+            grade.grade_applicant(app, backend="real")
+        if not cached:
+            assert not list(cache.glob("*.json"))
+    else:
+        assert grade.grade_applicant(app, backend="real") == {**response, "id": app["id"]}
 
 
 def test_repeat_uses_distinct_cache_but_same_prompt_and_resumes(apps, monkeypatch, tmp_path):
