@@ -1,6 +1,7 @@
 """Write a blinded, offline human scoring page."""
 
 import hashlib
+import random
 import re
 from html import escape
 
@@ -25,7 +26,9 @@ def application_card(app):
 
 
 def page(apps):
-    cards = "\n".join(map(application_card, apps))
+    ordered = list(apps)
+    random.Random(1606).shuffle(ordered)
+    cards = "\n".join(map(application_card, ordered))
     key = hashlib.sha256(cards.encode()).hexdigest()
     buttons = "\n".join(f'<button type="button" data-score="{i}">{i}. {escape(label)}</button>'
                         for i, label in enumerate(SCALE, 1))

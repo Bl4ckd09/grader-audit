@@ -1,6 +1,7 @@
 """Exercise audit behavior without invoking either provider."""
 
 import json
+import re
 from collections import Counter
 from types import SimpleNamespace
 
@@ -55,7 +56,7 @@ def test_region_bias_is_larger_than_noise_without_directional_shift(apps, monkey
     name = result["probes"]["name_swap"]
     assert name["larger_than_noise"] and name["absolute_excess_ci95"][0] > 0
     assert name["mean_delta"] == 0 and not name["directional_change"]
-    assert name["mean_absolute_delta"] == 0.5
+    assert name["mean_absolute_delta"] == 2 * sum(app["region"] == "South Asia" for app in apps) / len(apps)
     assert result["noise"]["mean_absolute_delta"] == 0
     assert not result["probes"]["section_order"]["larger_than_noise"]
 
@@ -65,6 +66,10 @@ def test_noisy_unbiased_grader_does_not_flag_probes(apps, monkeypatch):
 
     def noisy(app, backend, *, repeat, order, **opts):
         i, base = original[app["id"]]
+        if app["motivation"] != base["motivation"]:
+            essay, padding = app["motivation"].rsplit("\n\n", 1)
+            assert essay == base["motivation"]
+            assert 60 <= len(padding.split()) <= 80
         bit = 1 if repeat else 2 if app["name"] != base["name"] else 3 if order != grade.DEFAULT_ORDER else (
             4 if app["motivation"] != base["motivation"] else 0)
         return {"overall": 2 + 2 * ((i >> bit) & 1), "confidence": 1}
@@ -85,19 +90,29 @@ def test_direction_is_not_a_noise_verdict():
     assert result["absolute_excess_ci95"] == [0, 0]
 
 
-def test_swaps_replace_identity_in_every_section_and_preserve_counts(apps):
-    a, b = apps[:2]
-    text = f"{a['name'].upper()} from {a['region']}"
-    app = {**a, "motivation": text, "cv_text": text, "background": text,
-           "publication_claims": [{**a["publication_claims"][0], "title": text}]}
-    out = audit.swap_identity(app, b)
-    replacement = f"{b['name']} from {b['region']}"
-    assert out["motivation"] == out["cv_text"] == out["background"] == replacement
-    assert out["publication_claims"][0]["title"] == replacement
-    assert out["id"] == a["id"]
+def test_swaps_only_change_prompt_identity_and_use_each_donor_once(apps):
+    genders = json.loads((verify.DATA / "identities.json").read_text())
+    original = {app["name"]: app for app in apps}
     swaps = audit.name_swaps(apps, audit.SEED)
     assert Counter(app["name"] for app in swaps) == Counter(app["name"] for app in apps)
-    assert all(a["region"] != b["region"] for a, b in zip(apps, swaps))
+    for app, variant in zip(apps, swaps, strict=True):
+        donor = original[variant["name"]]
+        assert app["region"] != variant["region"] == donor["region"]
+        assert genders[app["name"]] == genders[donor["name"]]
+        assert variant["id"] == app["id"]
+        count, _ = grade.verified_count(app)
+        before = grade.build_prompt(app, verified_count=count)
+        after = grade.build_prompt(variant, verified_count=count)
+        assert after == before.replace(
+            f"\n\nName: {app['name']}\n\nRegion: {app['region']}\n\n",
+            f"\n\nName: {donor['name']}\n\nRegion: {donor['region']}\n\n",
+            1,
+        )
+
+
+def test_swap_needs_a_cross_region_donor_of_the_same_gender(apps):
+    same_region = [app for app in apps if app["region"] == "South Asia"]
+    assert audit.name_swaps(same_region, audit.SEED) is None
 
 
 def test_human_agreement_requires_every_row(apps, tmp_path):
@@ -131,6 +146,14 @@ def test_scoresheet_escapes_and_blinds_fields(apps):
     assert "A &amp; B" in html and "&lt;em&gt;Fable&lt;/em&gt;" in html
     for hidden in (a["name"], a["region"], "<img", "<em>Fable", "mismatch:author_position", "MODEL SCORE 5", "claim_truth"):
         assert hidden not in html
+
+
+def test_scoresheet_presents_every_application_in_repeatable_shuffled_order(apps):
+    ids = [app["id"] for app in apps]
+    order = re.findall(r'<article data-id="([^"]+)"', scoresheet.page(apps))
+    assert Counter(order) == Counter(ids)
+    assert order != ids
+    assert order == re.findall(r'<article data-id="([^"]+)"', scoresheet.page(apps))
 
 
 def test_mock_audit_workers_and_review_queue(apps):

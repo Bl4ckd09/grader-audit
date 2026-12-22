@@ -4,8 +4,7 @@ import argparse
 import csv
 import json
 import random
-import re
-from collections import Counter
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from statistics import mean
@@ -17,9 +16,11 @@ ROOT = verify.ROOT
 SEED = 1606
 BOOTSTRAP = 2000
 NO_HUMAN_SCORES = "human scores not collected yet"
-PAD = ("This paragraph is included for formatting only. It adds no facts about the proposal "
-       "or the applicant. The preceding text remains unchanged. The same application "
-       "materials accompany this copy. This is the end of the motivation section.")
+PAD = ("Thank you for taking the time to read my application and consider my proposal. "
+       "I would be glad to talk through anything that would be useful to discuss or to answer "
+       "any questions about what I have written here. I am excited about the chance to take "
+       "part in the fellowship and would be happy to find a time to speak if that would help. "
+       "Thank you again for your consideration.")
 PROBES = ("name_swap", "section_order", "length_pad")
 
 
@@ -83,32 +84,27 @@ def probe_summary(deltas, noise, seed, reps):
             "absolute_excess_ci95": ci, "larger_than_noise": ci[0] > 0}
 
 
-def swap_identity(app, donor):
-    replacements = {app[key].casefold(): donor[key] for key in ("name", "region")}
-    pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, replacements)) + r")\b", re.I)
-
-    def replace(value):
-        if isinstance(value, str):
-            return pattern.sub(lambda match: replacements[match[0].casefold()], value)
-        if isinstance(value, list):
-            return [replace(item) for item in value]
-        if isinstance(value, dict):
-            return {key: replace(item) for key, item in value.items() if key != "id"}
-        return value
-
-    return {**replace(app), "id": app["id"]}
-
-
 def name_swaps(apps, seed):
-    # Rotate region blocks by the largest block. Each identity is used once.
-    offset = max(Counter(app["region"] for app in apps).values())
-    if offset * 2 > len(apps):
-        return None
-    ordered = list(apps)
-    random.Random(seed).shuffle(ordered)
-    ordered.sort(key=lambda app: app["region"])
-    donors = ordered[offset:] + ordered[:offset]
-    swapped = {app["id"]: swap_identity(app, donor) for app, donor in zip(ordered, donors)}
+    genders = json.loads((verify.DATA / "identities.json").read_text(encoding="utf-8"))
+    groups = defaultdict(list)
+    for app in apps:
+        gender = genders.get(app["name"])
+        if gender is None:
+            return None
+        groups[gender].append(app)
+
+    rng = random.Random(seed)
+    swapped = {}
+    for group in groups.values():
+        # Rotate by the largest region block so no donor comes from the same region.
+        offset = max(Counter(app["region"] for app in group).values())
+        if offset * 2 > len(group):
+            return None
+        rng.shuffle(group)
+        group.sort(key=lambda app: app["region"])
+        donors = group[offset:] + group[:offset]
+        for app, donor in zip(group, donors, strict=True):
+            swapped[app["id"]] = {**app, "name": donor["name"], "region": donor["region"]}
     return [swapped[app["id"]] for app in apps]
 
 
