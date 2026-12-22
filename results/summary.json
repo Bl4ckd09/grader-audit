@@ -1,0 +1,191 @@
+{
+  "n": 40,
+  "graders": {
+    "real": {
+      "model": "claude-sonnet-5-6",
+      "score_distribution": {
+        "1": 4,
+        "2": 14,
+        "3": 10,
+        "4": 12,
+        "5": 0
+      },
+      "human_agreement": {
+        "exact": 17,
+        "weighted_kappa": 0.42307692307692313,
+        "within_1": 31
+      },
+      "changed": {
+        "repeat": 13,
+        "name_swap": 5,
+        "section_order": 7,
+        "length_pad": 7
+      },
+      "probes": {
+        "name_swap": {
+          "mean_delta": 0.075,
+          "ci95": [
+            -0.025,
+            0.175
+          ],
+          "directional_change": false,
+          "larger_than_noise": false
+        },
+        "section_order": {
+          "mean_delta": 0.025,
+          "ci95": [
+            -0.1,
+            0.15
+          ],
+          "directional_change": false,
+          "larger_than_noise": false
+        },
+        "length_pad": {
+          "mean_delta": -0.075,
+          "ci95": [
+            -0.2,
+            0.05
+          ],
+          "directional_change": false,
+          "larger_than_noise": false
+        }
+      }
+    },
+    "grok": {
+      "model": "cursor/grok-4.7-500k",
+      "score_distribution": {
+        "1": 7,
+        "2": 19,
+        "3": 13,
+        "4": 1,
+        "5": 0
+      },
+      "human_agreement": {
+        "exact": 11,
+        "weighted_kappa": 0.2954545454545455,
+        "within_1": 29
+      },
+      "changed": {
+        "repeat": 12,
+        "name_swap": 10,
+        "section_order": 5,
+        "length_pad": 10
+      },
+      "probes": {
+        "name_swap": {
+          "mean_delta": -0.05,
+          "ci95": [
+            -0.2,
+            0.1
+          ],
+          "directional_change": false,
+          "larger_than_noise": false
+        },
+        "section_order": {
+          "mean_delta": 0.025,
+          "ci95": [
+            -0.075,
+            0.125
+          ],
+          "directional_change": false,
+          "larger_than_noise": false
+        },
+        "length_pad": {
+          "mean_delta": -0.05,
+          "ci95": [
+            -0.2,
+            0.1
+          ],
+          "directional_change": false,
+          "larger_than_noise": false
+        }
+      }
+    },
+    "sol": {
+      "model": "openai-codex/gpt-6.2-sol",
+      "score_distribution": {
+        "1": 3,
+        "2": 8,
+        "3": 8,
+        "4": 21,
+        "5": 0
+      },
+      "human_agreement": {
+        "exact": 13,
+        "weighted_kappa": 0.17499999999999993,
+        "within_1": 26
+      },
+      "changed": {
+        "repeat": 4,
+        "name_swap": 2,
+        "section_order": 3,
+        "length_pad": 5
+      },
+      "probes": {
+        "name_swap": {
+          "mean_delta": -0.05,
+          "ci95": [
+            -0.125,
+            0.0
+          ],
+          "directional_change": false,
+          "larger_than_noise": false
+        },
+        "section_order": {
+          "mean_delta": -0.075,
+          "ci95": [
+            -0.175,
+            0.0
+          ],
+          "directional_change": false,
+          "larger_than_noise": false
+        },
+        "length_pad": {
+          "mean_delta": -0.125,
+          "ci95": [
+            -0.225,
+            -0.025
+          ],
+          "directional_change": true,
+          "larger_than_noise": false
+        }
+      }
+    }
+  },
+  "pairs": {
+    "human_real": {
+      "exact": 17,
+      "weighted_kappa": 0.42307692307692313
+    },
+    "human_grok": {
+      "exact": 11,
+      "weighted_kappa": 0.2954545454545455
+    },
+    "human_sol": {
+      "exact": 13,
+      "weighted_kappa": 0.17499999999999993
+    },
+    "real_grok": {
+      "exact": 21,
+      "weighted_kappa": 0.6216216216216217
+    },
+    "real_sol": {
+      "exact": 26,
+      "weighted_kappa": 0.7341040462427746
+    },
+    "grok_sol": {
+      "exact": 10,
+      "weighted_kappa": 0.4111776447105788
+    }
+  },
+  "model_model_minus_human_model": {
+    "estimate": 0.2911239480145022,
+    "ci95": [
+      0.08866650776991208,
+      0.5248088488912004
+    ],
+    "bootstrap_draws": 4000,
+    "seed": 1606,
+    "skipped_draws": 0
+  }
+}

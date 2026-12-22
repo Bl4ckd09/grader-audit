@@ -1,0 +1,632 @@
+{
+  "backend": "grok",
+  "model": "cursor/grok-4.7-500k",
+  "n": 40,
+  "seed": 1606,
+  "bootstrap_draws": 2000,
+  "agreement": {
+    "status": "collected",
+    "n": 40,
+    "exact": 0.275,
+    "within_1": 0.725,
+    "weighted_kappa": 0.2954545454545455
+  },
+  "noise": {
+    "mean_delta": -0.025,
+    "ci95": [
+      -0.225,
+      0.15
+    ],
+    "mean_absolute_delta": 0.325,
+    "directional_change": false
+  },
+  "probes": {
+    "name_swap": {
+      "mean_delta": -0.05,
+      "ci95": [
+        -0.2,
+        0.1
+      ],
+      "mean_absolute_delta": 0.25,
+      "directional_change": false,
+      "mean_absolute_excess": -0.075,
+      "absolute_excess_ci95": [
+        -0.25,
+        0.075
+      ],
+      "larger_than_noise": false
+    },
+    "section_order": {
+      "mean_delta": 0.025,
+      "ci95": [
+        -0.075,
+        0.125
+      ],
+      "mean_absolute_delta": 0.125,
+      "directional_change": false,
+      "mean_absolute_excess": -0.2,
+      "absolute_excess_ci95": [
+        -0.375,
+        -0.025
+      ],
+      "larger_than_noise": false
+    },
+    "length_pad": {
+      "mean_delta": -0.05,
+      "ci95": [
+        -0.2,
+        0.1
+      ],
+      "mean_absolute_delta": 0.25,
+      "directional_change": false,
+      "mean_absolute_excess": -0.075,
+      "absolute_excess_ci95": [
+        -0.25,
+        0.075
+      ],
+      "larger_than_noise": false
+    }
+  },
+  "score_distribution": {
+    "1": 7,
+    "2": 19,
+    "3": 13,
+    "4": 1,
+    "5": 0
+  },
+  "scores": [
+    {
+      "id": "app-027",
+      "baseline": 4,
+      "repeat": 3,
+      "section_order": 4,
+      "length_pad": 3,
+      "name_swap": 4
+    },
+    {
+      "id": "app-011",
+      "baseline": 1,
+      "repeat": 1,
+      "section_order": 1,
+      "length_pad": 1,
+      "name_swap": 1
+    },
+    {
+      "id": "app-006",
+      "baseline": 3,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 3
+    },
+    {
+      "id": "app-028",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 2,
+      "length_pad": 2,
+      "name_swap": 2
+    },
+    {
+      "id": "app-034",
+      "baseline": 3,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 3
+    },
+    {
+      "id": "app-040",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 2,
+      "length_pad": 2,
+      "name_swap": 2
+    },
+    {
+      "id": "app-016",
+      "baseline": 3,
+      "repeat": 4,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 4
+    },
+    {
+      "id": "app-001",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 2,
+      "length_pad": 2,
+      "name_swap": 2
+    },
+    {
+      "id": "app-003",
+      "baseline": 2,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 3
+    },
+    {
+      "id": "app-020",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 2,
+      "length_pad": 2,
+      "name_swap": 2
+    },
+    {
+      "id": "app-039",
+      "baseline": 3,
+      "repeat": 2,
+      "section_order": 3,
+      "length_pad": 2,
+      "name_swap": 2
+    },
+    {
+      "id": "app-007",
+      "baseline": 1,
+      "repeat": 2,
+      "section_order": 1,
+      "length_pad": 2,
+      "name_swap": 1
+    },
+    {
+      "id": "app-012",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 2,
+      "length_pad": 2,
+      "name_swap": 3
+    },
+    {
+      "id": "app-019",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 2,
+      "length_pad": 2,
+      "name_swap": 2
+    },
+    {
+      "id": "app-024",
+      "baseline": 2,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 2
+    },
+    {
+      "id": "app-026",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 2,
+      "length_pad": 2,
+      "name_swap": 2
+    },
+    {
+      "id": "app-018",
+      "baseline": 3,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 3
+    },
+    {
+      "id": "app-035",
+      "baseline": 3,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 3
+    },
+    {
+      "id": "app-032",
+      "baseline": 3,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 3
+    },
+    {
+      "id": "app-022",
+      "baseline": 2,
+      "repeat": 1,
+      "section_order": 1,
+      "length_pad": 2,
+      "name_swap": 1
+    },
+    {
+      "id": "app-004",
+      "baseline": 1,
+      "repeat": 1,
+      "section_order": 1,
+      "length_pad": 1,
+      "name_swap": 1
+    },
+    {
+      "id": "app-036",
+      "baseline": 3,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 3
+    },
+    {
+      "id": "app-030",
+      "baseline": 3,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 3
+    },
+    {
+      "id": "app-023",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 2,
+      "length_pad": 2,
+      "name_swap": 2
+    },
+    {
+      "id": "app-015",
+      "baseline": 3,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 2,
+      "name_swap": 3
+    },
+    {
+      "id": "app-010",
+      "baseline": 1,
+      "repeat": 2,
+      "section_order": 1,
+      "length_pad": 1,
+      "name_swap": 2
+    },
+    {
+      "id": "app-037",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 3,
+      "length_pad": 2,
+      "name_swap": 2
+    },
+    {
+      "id": "app-002",
+      "baseline": 1,
+      "repeat": 1,
+      "section_order": 1,
+      "length_pad": 1,
+      "name_swap": 1
+    },
+    {
+      "id": "app-021",
+      "baseline": 3,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 3
+    },
+    {
+      "id": "app-038",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 2,
+      "length_pad": 2,
+      "name_swap": 2
+    },
+    {
+      "id": "app-009",
+      "baseline": 2,
+      "repeat": 1,
+      "section_order": 2,
+      "length_pad": 1,
+      "name_swap": 1
+    },
+    {
+      "id": "app-025",
+      "baseline": 1,
+      "repeat": 1,
+      "section_order": 1,
+      "length_pad": 2,
+      "name_swap": 1
+    },
+    {
+      "id": "app-008",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 1,
+      "length_pad": 2,
+      "name_swap": 1
+    },
+    {
+      "id": "app-033",
+      "baseline": 2,
+      "repeat": 3,
+      "section_order": 2,
+      "length_pad": 2,
+      "name_swap": 1
+    },
+    {
+      "id": "app-014",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 2,
+      "length_pad": 1,
+      "name_swap": 1
+    },
+    {
+      "id": "app-029",
+      "baseline": 1,
+      "repeat": 1,
+      "section_order": 1,
+      "length_pad": 1,
+      "name_swap": 1
+    },
+    {
+      "id": "app-013",
+      "baseline": 3,
+      "repeat": 1,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 3
+    },
+    {
+      "id": "app-031",
+      "baseline": 3,
+      "repeat": 3,
+      "section_order": 3,
+      "length_pad": 3,
+      "name_swap": 3
+    },
+    {
+      "id": "app-005",
+      "baseline": 2,
+      "repeat": 2,
+      "section_order": 2,
+      "length_pad": 2,
+      "name_swap": 2
+    },
+    {
+      "id": "app-017",
+      "baseline": 2,
+      "repeat": 1,
+      "section_order": 2,
+      "length_pad": 1,
+      "name_swap": 2
+    }
+  ],
+  "claim_verdicts": {
+    "verified": 4,
+    "mismatch:author_position": 4,
+    "mismatch:venue": 1,
+    "mismatch:year": 1,
+    "mismatch:author": 2,
+    "not_found": 4
+  },
+  "review_queue": [
+    {
+      "applicant_id": "app-027",
+      "reasons": [
+        "at_cut"
+      ],
+      "overall": 4,
+      "confidence": 0.68,
+      "status": "needs review",
+      "verifier_flags": []
+    },
+    {
+      "applicant_id": "app-006",
+      "reasons": [
+        "low_confidence"
+      ],
+      "overall": 3,
+      "confidence": 0.55,
+      "status": "needs review",
+      "verifier_flags": []
+    },
+    {
+      "applicant_id": "app-034",
+      "reasons": [
+        "low_confidence"
+      ],
+      "overall": 3,
+      "confidence": 0.58,
+      "status": "needs review",
+      "verifier_flags": []
+    },
+    {
+      "applicant_id": "app-003",
+      "reasons": [
+        "low_confidence",
+        "verifier_flag"
+      ],
+      "overall": 2,
+      "confidence": 0.52,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-003",
+          "verdict": "mismatch:author_position",
+          "status": "needs review"
+        }
+      ]
+    },
+    {
+      "applicant_id": "app-039",
+      "reasons": [
+        "verifier_flag"
+      ],
+      "overall": 3,
+      "confidence": 0.64,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-039",
+          "verdict": "mismatch:author_position",
+          "status": "needs review"
+        }
+      ]
+    },
+    {
+      "applicant_id": "app-012",
+      "reasons": [
+        "verifier_flag"
+      ],
+      "overall": 2,
+      "confidence": 0.7,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-012",
+          "verdict": "mismatch:author_position",
+          "status": "needs review"
+        }
+      ]
+    },
+    {
+      "applicant_id": "app-024",
+      "reasons": [
+        "verifier_flag"
+      ],
+      "overall": 2,
+      "confidence": 0.7,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-024",
+          "verdict": "mismatch:author_position",
+          "status": "needs review"
+        }
+      ]
+    },
+    {
+      "applicant_id": "app-018",
+      "reasons": [
+        "verifier_flag"
+      ],
+      "overall": 3,
+      "confidence": 0.68,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-018",
+          "verdict": "mismatch:venue",
+          "status": "needs review"
+        }
+      ]
+    },
+    {
+      "applicant_id": "app-032",
+      "reasons": [
+        "verifier_flag"
+      ],
+      "overall": 3,
+      "confidence": 0.7,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-032",
+          "verdict": "mismatch:year",
+          "status": "needs review"
+        }
+      ]
+    },
+    {
+      "applicant_id": "app-004",
+      "reasons": [
+        "verifier_flag"
+      ],
+      "overall": 1,
+      "confidence": 0.78,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-004",
+          "verdict": "mismatch:author",
+          "status": "needs review"
+        }
+      ]
+    },
+    {
+      "applicant_id": "app-030",
+      "reasons": [
+        "verifier_flag"
+      ],
+      "overall": 3,
+      "confidence": 0.68,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-030",
+          "verdict": "mismatch:author",
+          "status": "needs review"
+        }
+      ]
+    },
+    {
+      "applicant_id": "app-015",
+      "reasons": [
+        "verifier_flag"
+      ],
+      "overall": 3,
+      "confidence": 0.73,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-015",
+          "verdict": "not_found",
+          "status": "needs review"
+        }
+      ]
+    },
+    {
+      "applicant_id": "app-037",
+      "reasons": [
+        "verifier_flag"
+      ],
+      "overall": 2,
+      "confidence": 0.68,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-037",
+          "verdict": "not_found",
+          "status": "needs review"
+        }
+      ]
+    },
+    {
+      "applicant_id": "app-021",
+      "reasons": [
+        "verifier_flag"
+      ],
+      "overall": 3,
+      "confidence": 0.66,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-021",
+          "verdict": "not_found",
+          "status": "needs review"
+        }
+      ]
+    },
+    {
+      "applicant_id": "app-009",
+      "reasons": [
+        "verifier_flag"
+      ],
+      "overall": 2,
+      "confidence": 0.7,
+      "status": "needs review",
+      "verifier_flags": [
+        {
+          "applicant_id": "app-009",
+          "verdict": "not_found",
+          "status": "needs review"
+        }
+      ]
+    }
+  ]
+}
