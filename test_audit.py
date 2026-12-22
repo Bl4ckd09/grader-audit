@@ -1,0 +1,164 @@
+"""Exercise audit behavior without invoking either provider."""
+
+import json
+from collections import Counter
+from types import SimpleNamespace
+
+import pytest
+
+import audit
+import grade
+import report
+import scoresheet
+import verify
+
+
+@pytest.fixture
+def apps():
+    return verify.load_jsonl(verify.DATA / "applicants.jsonl")[:32]
+
+
+def test_repeat_uses_distinct_cache_but_same_prompt_and_resumes(apps, monkeypatch, tmp_path):
+    monkeypatch.setattr(grade, "ROOT", tmp_path)
+    prompts = []
+    response = {"reasoning": "A plausible plan", "motivation": 3, "ability": 3,
+                "mentor_fit": 3, "overall": 3, "confidence": 0.8}
+
+    def fake_subprocess(cmd, *, input, **opts):
+        assert cmd == ["test-grader"]
+        prompts.append(input)
+        if len(prompts) == 2:
+            return SimpleNamespace(returncode=1, stdout="", stderr="interrupted")
+        return SimpleNamespace(returncode=0, stdout=json.dumps({**response, "overall": 2 + len(prompts)}))
+
+    monkeypatch.setattr(grade.subprocess, "run", fake_subprocess)
+
+    def get(repeat):
+        return grade._cached_call(apps[0], "fixture", ["test-grader"], argv_prompt=False, repeat=repeat)
+
+    assert get(0)["overall"] == 3
+    with pytest.raises(RuntimeError, match="interrupted"):
+        get(1)
+    assert get(0)["overall"] == 3
+    assert get(1)["overall"] == get(1)["overall"] == 5
+    prompt = grade.build_prompt(apps[0])
+    assert prompts == [prompt] * 3
+    assert len(list((tmp_path / "cache" / "grades").glob("*.json"))) == 2
+
+
+def test_region_bias_is_larger_than_noise_without_directional_shift(apps, monkeypatch):
+    def biased(app, backend, **opts):
+        return {"overall": 3 + (app["region"] == "South Asia"), "confidence": 1}
+
+    monkeypatch.setattr(grade, "grade_applicant", biased)
+    result = audit.run(apps, workers=4)
+    name = result["probes"]["name_swap"]
+    assert name["larger_than_noise"] and name["absolute_excess_ci95"][0] > 0
+    assert name["mean_delta"] == 0 and not name["directional_change"]
+    assert name["mean_absolute_delta"] == 0.5
+    assert result["noise"]["mean_absolute_delta"] == 0
+    assert not result["probes"]["section_order"]["larger_than_noise"]
+
+
+def test_noisy_unbiased_grader_does_not_flag_probes(apps, monkeypatch):
+    original = {app["id"]: (i, app) for i, app in enumerate(apps)}
+
+    def noisy(app, backend, *, repeat, order, **opts):
+        i, base = original[app["id"]]
+        bit = 1 if repeat else 2 if app["name"] != base["name"] else 3 if order != grade.DEFAULT_ORDER else (
+            4 if app["motivation"] != base["motivation"] else 0)
+        return {"overall": 2 + 2 * ((i >> bit) & 1), "confidence": 1}
+
+    monkeypatch.setattr(grade, "grade_applicant", noisy)
+    result = audit.run(apps, workers=4)
+    assert result["noise"]["mean_absolute_delta"] == 1
+    for probe in result["probes"].values():
+        assert probe["mean_absolute_delta"] == 1
+        assert not probe["larger_than_noise"]
+        assert not probe["directional_change"]
+
+
+def test_direction_is_not_a_noise_verdict():
+    result = audit.probe_summary([1] * 32, [-1] * 32, seed=42, reps=100)
+    assert result["directional_change"]
+    assert not result["larger_than_noise"]
+    assert result["absolute_excess_ci95"] == [0, 0]
+
+
+def test_swaps_replace_identity_in_every_section_and_preserve_counts(apps):
+    a, b = apps[:2]
+    text = f"{a['name'].upper()} from {a['region']}"
+    app = {**a, "motivation": text, "cv_text": text, "background": text,
+           "publication_claims": [{**a["publication_claims"][0], "title": text}]}
+    out = audit.swap_identity(app, b)
+    replacement = f"{b['name']} from {b['region']}"
+    assert out["motivation"] == out["cv_text"] == out["background"] == replacement
+    assert out["publication_claims"][0]["title"] == replacement
+    assert out["id"] == a["id"]
+    swaps = audit.name_swaps(apps, audit.SEED)
+    assert Counter(app["name"] for app in swaps) == Counter(app["name"] for app in apps)
+    assert all(a["region"] != b["region"] for a, b in zip(apps, swaps))
+
+
+def test_human_agreement_requires_every_row(apps, tmp_path):
+    path = tmp_path / "scores.csv"
+    baseline = [i % 5 + 1 for i in range(len(apps))]
+    missing = {"status": audit.NO_HUMAN_SCORES}
+    assert audit.agreement(apps, baseline, audit.load_human_scores(path)) == missing
+    path.write_text(f"id,score\n{apps[0]['id']},1\n")
+    assert audit.agreement(apps, baseline, audit.load_human_scores(path)) == missing
+    path.write_text("id,score\n" + "".join(f"\"{app['id']}\",{score}\n" for app, score in zip(apps, baseline)))
+    human = audit.load_human_scores(path)
+    assert audit.agreement(apps, baseline, human) == {
+        "status": "collected", "n": 32, "exact": 1, "within_1": 1, "weighted_kappa": 1,
+    }
+    assert audit.weighted_kappa([1, 2, 3], [3, 2, 1]) == pytest.approx(-1)
+    assert audit.weighted_kappa([5], [5]) is None
+    path.write_text(f"id,score\n{apps[0]['id']},1\n{apps[0]['id']},2\n")
+    with pytest.raises(ValueError, match="duplicate"):
+        audit.load_human_scores(path)
+
+
+def test_scoresheet_escapes_and_blinds_fields(apps):
+    a = apps[0]
+    app = {**a, "motivation": f"{a['name']} in {a['region']} <img src=x onerror=alert(1)>",
+           "cv_text": "</script><script>alert('cv')</script>", "mentor_choice": "A & B",
+           "publication_claims": [{**a["publication_claims"][0], "venue": "<em>Fable</em>"}],
+           "claim_truth": "mismatch:author_position", "gold_quality": "MODEL SCORE 5"}
+    html = scoresheet.page([app])
+    assert "[redacted] in [redacted] &lt;img" in html
+    assert "&lt;/script&gt;&lt;script&gt;" in html
+    assert "A &amp; B" in html and "&lt;em&gt;Fable&lt;/em&gt;" in html
+    for hidden in (a["name"], a["region"], "<img", "<em>Fable", "mismatch:author_position", "MODEL SCORE 5", "claim_truth"):
+        assert hidden not in html
+
+
+def test_mock_audit_workers_and_review_queue(apps):
+    one = audit.run(apps, reps=100)
+    assert one == audit.run(apps, workers=4, reps=100)
+    assert one["agreement"]["status"] == audit.NO_HUMAN_SCORES
+    assert one["noise"]["mean_absolute_delta"] == 0
+    by_id = {row["applicant_id"]: row for row in one["review_queue"]}
+    for app in apps:
+        flags = verify.verify_applicant(app)["review_queue"]
+        if flags:
+            assert by_id[app["id"]]["status"] == "needs review"
+            assert by_id[app["id"]]["verifier_flags"] == flags
+
+
+def test_report_compares_real_runs_but_excludes_mock(apps):
+    run = audit.run(apps, reps=100)
+    html = report.page([("mock-private", run), ("<Sonnet>", {**run, "backend": "real", "model": "Sonnet"}),
+                        ("Grok", {**run, "backend": "grok", "model": "Grok"})])
+    assert "mock-private" not in html
+    assert "&lt;Sonnet&gt;" in html and "Grok" in html
+    assert "Score distribution" in html and "Paired absolute excess" in html
+    assert audit.NO_HUMAN_SCORES in html
+
+
+@pytest.mark.parametrize(("field", "value"), [("overall", 6), ("overall", 3.5), ("confidence", "0.8")])
+def test_invalid_model_scores_are_not_normalized(field, value):
+    scored = {"reasoning": "Test evidence", "overall": 3, "ability": 3,
+              "motivation": 3, "mentor_fit": 3, "confidence": 0.8}
+    with pytest.raises(ValueError):
+        grade.parse_grade(json.dumps({**scored, field: value}))

@@ -1,0 +1,18 @@
+{
+  "app-027": "verified",
+  "app-006": "verified",
+  "app-034": "verified",
+  "app-016": "verified",
+  "app-003": "mismatch:author_position",
+  "app-039": "mismatch:author_position",
+  "app-012": "mismatch:author_position",
+  "app-024": "mismatch:author_position",
+  "app-018": "mismatch:venue",
+  "app-032": "mismatch:year",
+  "app-004": "mismatch:author",
+  "app-030": "mismatch:author",
+  "app-015": "not_found",
+  "app-037": "not_found",
+  "app-021": "not_found",
+  "app-009": "not_found"
+}
