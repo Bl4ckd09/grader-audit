@@ -161,7 +161,8 @@ def run(apps, backend="mock", seed=SEED, reps=BOOTSTRAP, workers=1, human_scores
 
     noise = changes("repeat")
     return {
-        "backend": backend, "model": {"real": grade.MODEL, "grok": grade.GROK_MODEL}.get(backend, backend),
+        "backend": backend,
+        "model": {"real": grade.MODEL, "grok": grade.GROK_MODEL, "sol": grade.SOL_MODEL}.get(backend, backend),
         "n": len(apps), "seed": seed, "bootstrap_draws": reps,
         "agreement": agreement(apps, baseline, human_scores),
         "noise": delta_summary(noise, seed, reps),

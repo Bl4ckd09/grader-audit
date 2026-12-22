@@ -1,4 +1,4 @@
-"""Exercise audit behavior without invoking either provider."""
+"""Exercise audit behavior without invoking any live backend."""
 
 import json
 import re
@@ -19,8 +19,23 @@ def test_model_graders_ignore_local_configuration():
         assert flag in grade.REAL_CMD
     after_safe_mode = grade.REAL_CMD.index("--safe-mode") + 1
     assert grade.REAL_CMD[after_safe_mode:after_safe_mode + 2] == ["--setting-sources", ""]
-    for flag in ("--no-context-files", "--no-rules", "--no-skills"):
-        assert flag in grade.GROK_CMD
+
+
+def test_omp_grader_commands():
+    assert grade.GROK_CMD == [
+        "omp", "-p",
+        "--model", "cursor/grok-4.7-500k",
+        "--thinking", "high",
+        "--no-tools",
+        "--no-session",
+        "--no-context-files",
+        "--no-rules",
+        "--no-skills",
+        "--system-prompt", "Reply with one JSON object only.",
+    ]
+    expected = grade.GROK_CMD.copy()
+    expected[expected.index("--model") + 1] = "openai-codex/gpt-6.2-sol"
+    assert grade.SOL_CMD == expected
 
 
 @pytest.fixture
@@ -71,7 +86,7 @@ def test_repeat_uses_distinct_cache_but_same_prompt_and_resumes(apps, monkeypatc
         assert cmd == ["test-grader"]
         prompts.append(input)
         if len(prompts) == 2:
-            return SimpleNamespace(returncode=1, stdout="", stderr="interrupted")
+            return SimpleNamespace(returncode=1, stdout="", stderr="x" * 501 + "\ninterrupted")
         return SimpleNamespace(returncode=0, stdout=json.dumps({**response, "overall": 2 + len(prompts)}))
 
     monkeypatch.setattr(grade.subprocess, "run", fake_subprocess)
@@ -211,12 +226,32 @@ def test_mock_audit_workers_and_review_queue(apps):
             assert by_id[app["id"]]["verifier_flags"] == flags
 
 
+def test_sol_audit_cli(monkeypatch, tmp_path):
+    monkeypatch.setattr(audit, "ROOT", tmp_path)
+    monkeypatch.setattr(grade, "ROOT", tmp_path)
+    response = {"reasoning": "A plausible plan", "motivation": 3, "ability": 3,
+                "mentor_fit": 3, "overall": 3, "confidence": 0.8}
+
+    def fake_subprocess(cmd, **opts):
+        assert cmd[:-1] == grade.SOL_CMD
+        return SimpleNamespace(returncode=0, stdout=json.dumps(response))
+
+    monkeypatch.setattr(grade.subprocess, "run", fake_subprocess)
+    audit.main(["--sol", "--limit", "1", "--bootstrap", "1"])
+    result = json.loads((tmp_path / "out" / "audit_sol.json").read_text())
+    assert (result["backend"], result["model"]) == ("sol", "openai-codex/gpt-6.2-sol")
+    assert result["score_distribution"]["3"] == 1
+
+
 def test_report_compares_real_runs_but_excludes_mock(apps):
     run = audit.run(apps, reps=100)
     html = report.page([("mock-private", run), ("<Sonnet>", {**run, "backend": "real", "model": "Sonnet"}),
-                        ("Grok", {**run, "backend": "grok", "model": "Grok"})])
+                        ("Grok", {**run, "backend": "grok", "model": "Grok"}),
+                        ("audit_sol.json", {**run, "backend": "sol", "model": grade.SOL_MODEL})])
     assert "mock-private" not in html
     assert "&lt;Sonnet&gt;" in html and "Grok" in html
+    assert '<th scope="col">openai-codex/gpt-6.2-sol<br>audit_sol.json</th>' in html
+    assert html.count('<th scope="col">') == 4
     assert "Score distribution" in html and "Paired absolute excess" in html
     assert audit.NO_HUMAN_SCORES in html
 

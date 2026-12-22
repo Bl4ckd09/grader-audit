@@ -6,7 +6,7 @@ from html import escape
 from audit import NO_HUMAN_SCORES, PROBES, ROOT
 
 OUT = ROOT / "out"
-BACKENDS = {"real", "grok"}
+BACKENDS = {"real", "grok", "sol"}
 
 
 def fmt(value):

@@ -1,7 +1,7 @@
 """Rubric grader for one application.
 
 Default backend is a deterministic mock. --real calls claude.
---grok calls omp with cursor/grok-4.7-500k. Those two start a model process.
+--grok and --sol call omp. All three live backends start a model process.
 """
 
 import argparse
@@ -20,17 +20,25 @@ REAL_CMD = ["claude", "-p", "--model", MODEL, "--output-format", "json",
             "--setting-sources", "",
             "--system-prompt", "Reply with one JSON object only."]
 GROK_MODEL = "cursor/grok-4.7-500k"
-GROK_CMD = [
-    "omp", "-p",
-    "--model", GROK_MODEL,
-    "--thinking", "high",
-    "--no-tools",
-    "--no-session",
-    "--no-context-files",
-    "--no-rules",
-    "--no-skills",
-    "--system-prompt", "Reply with one JSON object only.",
-]
+SOL_MODEL = "openai-codex/gpt-6.2-sol"
+
+
+def _omp_command(model):
+    return [
+        "omp", "-p",
+        "--model", model,
+        "--thinking", "high",
+        "--no-tools",
+        "--no-session",
+        "--no-context-files",
+        "--no-rules",
+        "--no-skills",
+        "--system-prompt", "Reply with one JSON object only.",
+    ]
+
+
+GROK_CMD = _omp_command(GROK_MODEL)
+SOL_CMD = _omp_command(SOL_MODEL)
 DEFAULT_ORDER = ("motivation", "cv", "publications")
 LOW_CONFIDENCE = 0.6
 CUT = 4
@@ -214,7 +222,7 @@ def _cached_call(applicant, model, cmd, *, argv_prompt, repeat, **opts):
     else:
         proc = subprocess.run(cmd, input=prompt, text=True, capture_output=True, timeout=600)
     if proc.returncode != 0:
-        detail = (proc.stderr.strip() or proc.stdout.strip())[:500]
+        detail = proc.stderr.strip() or proc.stdout.strip()[:500]
         raise RuntimeError(f"{model} failed ({proc.returncode}): {detail}")
     scored = _parse_reply(proc.stdout, model)  # validate before caching
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -237,6 +245,10 @@ def grok_scores(applicant, **opts):
     return _cached_call(applicant, GROK_MODEL, GROK_CMD, argv_prompt=True, **opts)
 
 
+def sol_scores(applicant, **opts):
+    return _cached_call(applicant, SOL_MODEL, SOL_CMD, argv_prompt=True, **opts)
+
+
 def grade_applicant(applicant, backend="mock", *, repeat=0, **opts):
     if type(repeat) is not int or repeat < 0:
         raise ValueError("repeat must be a nonnegative integer")
@@ -246,6 +258,8 @@ def grade_applicant(applicant, backend="mock", *, repeat=0, **opts):
         scored = real_scores(applicant, repeat=repeat, **opts)
     elif backend == "grok":
         scored = grok_scores(applicant, repeat=repeat, **opts)
+    elif backend == "sol":
+        scored = sol_scores(applicant, repeat=repeat, **opts)
     else:
         raise ValueError(f"unknown backend {backend}")
     scored["id"] = applicant.get("id")
@@ -269,12 +283,13 @@ def add_backend_flags(parser):
     group.add_argument("--mock", action="store_true")
     group.add_argument("--real", action="store_true")
     group.add_argument("--grok", action="store_true")
+    group.add_argument("--sol", action="store_true")
 
 
 def backend_from_args(args):
-    chosen = [name for name in ("mock", "real", "grok") if getattr(args, name, False)]
+    chosen = [name for name in ("mock", "real", "grok", "sol") if getattr(args, name, False)]
     if len(chosen) > 1:
-        raise SystemExit("pass only one of --mock, --real, or --grok")
+        raise SystemExit("pass only one of --mock, --real, --grok, or --sol")
     return chosen[0] if chosen else "mock"
 
 
