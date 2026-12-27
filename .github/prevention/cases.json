@@ -1,0 +1,19 @@
+[
+  {
+    "probe": "grader.py",
+    "files": [
+      "audit.py",
+      "compare.py"
+    ],
+    "expected": {
+      "perfect_agreement": true,
+      "repeat_affects_kappa": true
+    },
+    "advisory": [
+      "repeat_affects_kappa"
+    ],
+    "debt": {},
+    "control": "perfect_agreement",
+    "rejected": false
+  }
+]
