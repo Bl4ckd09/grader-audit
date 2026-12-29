@@ -50,6 +50,8 @@ def page(audits):
             ("Repeat noise (repeat 1 minus repeat 0)", lambda row: delta(row["noise"])),
             *((kind, lambda row, kind=kind: probe(row["probes"][kind])) for kind in PROBES),
             ("Human agreement (repeat 0)", lambda row: agreement(row["agreement"])),
+            ("Human agreement (repeat 1)", lambda row: agreement(row["repeat_agreement"])
+             if "repeat_agreement" in row else "Unavailable in this audit"),
             ("Human review queue", lambda row: f"{len(row['review_queue'])} of {row['n']}"),
         ]
         columns = "".join(f'<th scope="col">{escape(row["model"])}<br>{escape(name)}</th>' for name, row in real)

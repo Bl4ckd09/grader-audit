@@ -2,21 +2,25 @@
 
 Can an AI grader be trusted to score applications? This repo tests three of them against a human reader, and against themselves.
 
-![Two bar charts. Scores changed on a second try: Sonnet 13, Grok 12, Sol 4 out of 40. Agreement with the human: Sonnet 0.42, Grok 0.30, Sol 0.17](docs/result.png)
-
 ## What I found
 
-1. A steady grader is not a correct one. GPT-6.2 Sol changed only 4 of 40 scores when it graded the same applications again. Its agreement with the human was still lower than Sonnet's, by 0.25 in kappa (95% CI 0.07 to 0.43). Its gap to Grok could be chance.
-2. The AI graders agreed with each other more than with the human. The average gap in kappa was 0.29 (95% CI 0.09 to 0.52). When two models agree, that does not show they are right.
-3. No grader showed a name effect larger than its own random variation. That does not prove there is no bias. The test is small, and the prompt tells each grader to ignore names.
+Sonnet agreed most with the human on the first run. Grok agreed most on the second. Sol changed the fewest scores when it read the same applications again.
 
-| Grader | Same score as the human | Within 1 point | Kappa | Changed on a second try | Changed after a name and region swap |
-|---|---|---|---|---|---|
-| Claude Sonnet 5.6 | 17 of 40 | 31 of 40 | 0.42 | 13 of 40 | 5 of 40 |
-| Grok 4.7 | 11 of 40 | 29 of 40 | 0.30 | 12 of 40 | 10 of 40 |
-| GPT-6.2 Sol | 13 of 40 | 26 of 40 | 0.17 | 4 of 40 | 2 of 40 |
+| Grader | First kappa | Second kappa | Mean kappa | Scores changed out of 40 |
+|---|---:|---:|---:|---:|
+| Claude Sonnet 5.6 | 0.423 | 0.255 | 0.339 | 13 |
+| Grok 4.7 | 0.295 | 0.315 | 0.305 | 12 |
+| GPT-6.2 Sol | 0.175 | 0.216 | 0.195 | 4 |
 
-Kappa is agreement beyond chance, where 1 is perfect and 0 is chance. All numbers are in [results/summary.json](results/summary.json).
+Quadratic weighted kappa measures agreement beyond chance. A value of 1 means perfect agreement and 0 means chance agreement.
+
+The first run alone put Sonnet 0.248 ahead of Sol. The gap fell to 0.040 on the second run. Across both runs the mean gap was 0.144 (95% CI 0.010 to 0.282). The interval for Sonnet versus Grok included zero (−0.113 to 0.180), as did the interval for Grok versus Sol (−0.065 to 0.286).
+
+The graders agreed more with each other than with the human by 0.296 kappa on average (95% CI 0.094 to 0.530). For each pair of models I averaged all four combinations of their two runs. For each model and the human I averaged the two kappas.
+
+No grader showed a name effect larger than its own variation across runs. Adding polite text lowered Sol’s score by 0.125 points on average (95% CI −0.225 to −0.025). The absolute size of those changes did not clearly exceed ordinary repeat variation.
+
+The [saved comparison](results/summary.json) includes both runs. For agreement intervals I resampled the 40 applications 4,000 times, keeping all scores for each application together. These percentile intervals describe variation across applications given the two observed runs. They do not measure uncertainty across future runs or adjust for multiple comparisons.
 
 ## The setup nearly fooled me
 
@@ -46,6 +50,7 @@ Every applicant, author and paper is invented.
 ## Run it
 
 ```bash
+uv run python compare.py --saved # rebuild the published comparison offline
 uv run pytest -q                 # offline
 uv run python check_data.py      # checks the balance of the test data
 uv run python audit.py --mock    # full run with a fake grader, no model calls

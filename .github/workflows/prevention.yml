@@ -45,3 +45,8 @@ jobs:
       - name: Verify proposed control changes after base checks
         if: steps.controls.outputs.changed == 'true'
         run: python -IB candidate/.github/prevention/check.py candidate base
+      - name: Rebuild published agreement from saved scores
+        working-directory: candidate
+        run: |
+          python -B compare.py --saved
+          git diff --exit-code HEAD -- results/summary.json
