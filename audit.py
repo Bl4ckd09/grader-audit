@@ -165,6 +165,7 @@ def run(apps, backend="mock", seed=SEED, reps=BOOTSTRAP, workers=1, human_scores
         "model": {"real": grade.MODEL, "grok": grade.GROK_MODEL, "sol": grade.SOL_MODEL}.get(backend, backend),
         "n": len(apps), "seed": seed, "bootstrap_draws": reps,
         "agreement": agreement(apps, baseline, human_scores),
+        "repeat_agreement": agreement(apps, [row["overall"] for row in scores["repeat"]], human_scores),
         "noise": delta_summary(noise, seed, reps),
         "probes": {kind: probe_summary(changes(kind), noise, seed, reps) if kind in variants
                    else {"status": "needs a cross-region swap for every applicant"} for kind in PROBES},

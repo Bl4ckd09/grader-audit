@@ -9,9 +9,7 @@
       "perfect_agreement": true,
       "repeat_affects_kappa": true
     },
-    "advisory": [
-      "repeat_affects_kappa"
-    ],
+    "advisory": [],
     "debt": {},
     "control": "perfect_agreement",
     "rejected": false
